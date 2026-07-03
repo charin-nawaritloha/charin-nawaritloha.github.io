@@ -176,7 +176,7 @@
           <input type="text" id="edit-menu-name" style="flex-grow: 1" required />
         </div>
         <div class="form-group">
-          <label for="edit-menu-link">ลิงก์วิธีทำ: </label>
+          <label for="edit-menu-link">ที่มาของสูตร: </label>
           <input type="text" id="edit-menu-link" style="flex-grow: 1" placeholder="https://link.to.menu..." />
         </div>
         <div class="form-group ing-column">
@@ -287,7 +287,9 @@
     </div>
     <div id="calc-menu-link"></div>
     <div id="calc-menu-note"></div>
-    <div id="calc-menu-instruction" class="form-group ing-column" style="display: none;"><button onclick="toggleMenuInstruction(event)">แสดงวิธีปรุงอาหาร:</button><div class="note"></div></div>
+    <div id="calc-menu-instruction" class="form-group ing-column" style="display: none;">
+      <button onclick="toggleMenuInstruction(event)">แสดงวิธีปรุงอาหาร:</button><div class="menu-instruction"></div>
+    </div>
     <div id="calc-menu-info" style="display: none">
       <div class="note" style="padding: 0.5em; margin-bottom: 0.5em;">
         <strong>คำแนะนำ:</strong> ให้เปลี่ยนหน่วย ชั่ง-ตวง
@@ -304,9 +306,8 @@
       </div>
       <div id="calc-salt-sugar">
         <div class="note">
-          <span style="font-size: 0.8em"><input type="button" value="คำแนะนำเกี่ยวกับเกลือและน้ำตาล:" onclick="toggleSaltSugarCalNote(2)" style="margin: 0.5em;" />
-            <ul id="salt-sugar-cal-note2"></ul>
-          </span>
+          <input type="button" value="คำแนะนำเกี่ยวกับเกลือและน้ำตาล:" onclick="toggleSaltSugarCalNote(2)" style="margin: 0.5em;" />
+          <ul id="salt-sugar-cal-note2"></ul>
         </div>
         <div id="calc-salt-sugar-result-section">
           <ul id="calc-salt-sugar-result" style="margin: 0; padding-left: 1.5em; font-size: 0.9em; line-height: 1.5em;">

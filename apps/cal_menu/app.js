@@ -4,8 +4,8 @@
 /// 2. วันที่ออกแอป แก้ 2 จุด version.json app.js
 /// 3. ขนาดไฟล์ที่ update แก้ 1 จุด ใน version.json
 /// 4. เพิ่มไฟล์ cache_X.X.X.json ให้ตรงกับเลข version
-const CURRENT_APP_VERSION = "1.4.2";
-const CURRENT_APP_DATE = "2026/07/02";
+const CURRENT_APP_VERSION = "1.4.3";
+const CURRENT_APP_DATE = "2026/07/03";
 const APP_STORAGE_KEY = "Thanat-Tuang-data";
 const VERSION_CHECK_STORAGE_KEY = "Thanat-Tuang-schedule";
 const CHECK_INTERVAL_MS = 28 * 24 * 60 * 60 * 1000; // ตรวจสอบ version.json ทุก 4 สัปดาห์ 
@@ -843,6 +843,12 @@ function convertToStorageUnit(name, val, unit) {
 function recalculateRatio(targetIndex) {
   const rows = document.querySelectorAll("#calc-list tr");
   const targetRow = rows[targetIndex];
+
+  // ข้ามแถวที่เป็นข้อความ
+  if(!targetRow.querySelector(".calc-val-input")) {
+    return;
+  }
+
   const targetInputVal = parseFloat(
     targetRow.querySelector(".calc-val-input").value,
   );
@@ -892,6 +898,7 @@ function recalculateRatio(targetIndex) {
 
     const row = rows[i];
     const ingData = currentMenu.ingredients[i];
+    if(ingData.name.startsWith("-")) continue; // ข้ามแถวที่เป็นข้อความ
     const unitSelect = row.querySelector(".calc-unit-select");
     const selectedUnit = unitSelect.value;
 
@@ -940,6 +947,8 @@ function setCalculateRatio(event) {
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     const ingData = currentMenu.ingredients[i];
+    if(ingData.name.startsWith("-")) continue; // ข้ามแถวที่เป็นข้อความ ไม่ใช่วัตถุดิบ
+
     const unitSelect = row.querySelector(".calc-unit-select");
     const selectedUnit = unitSelect.value;
 
@@ -1341,7 +1350,7 @@ function exportToJSON() {
   const selectedMenuId = document.getElementById("export-data-type").value;
 
   let exportData = appData;
-  let filename = "สำเนา_เมนูอาหาร.json";
+  let filename = "app-data-ถนัดตวง.json";
 
   if (selectedMenuId) {
     const menu = appData.menus.find((m) => m.id === selectedMenuId);
@@ -1362,7 +1371,7 @@ function exportToJSON() {
     const dd = String(today.getDate()).padStart(2, "0");
     const dateStr = `${yyyy}${mm}${dd}`;
 
-    filename = `สำเนา_เมนู${menu.name}_${dateStr}.json`;
+    filename = `menu-data-ถนัดตวง-${menu.name}_${dateStr}.json`;
   }
 
   const dataStr =

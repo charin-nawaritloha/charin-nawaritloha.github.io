@@ -272,3 +272,13 @@ top: 50%;
     padding: 4px;
     border: 1px solid #f3f3f3;
 }
+
+.menu-instruction {
+    display: block;
+    background-color: rgb(225 255 190 / 50%);
+    border-radius: 4px;
+    overflow: auto;
+    max-height: 50%;
+    max-width: 100%;
+    padding: 0.5em;
+}
