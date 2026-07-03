@@ -252,7 +252,7 @@ thead {
 }
 
 /* form ที่จะแสดงทับส่วนอื่น ๆ เพื่อแก้ไข รายละเอียดของเมนู */
-#edit-menu-detail {
+#edit-menu-detail, #loading-screen {
     position: fixed;
     /*
     top: 0;

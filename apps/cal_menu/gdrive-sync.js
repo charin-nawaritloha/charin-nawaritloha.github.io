@@ -1,57 +1,49 @@
 /**
- * gdrive-sync.js
- * ฟังก์ชันเชื่อมต่อ Google Drive API สำหรับบันทึกและอ่านข้อมูลแอป (appData)
- * ต้องโหลดสคริปต์ต่อไปนี้ในหน้า HTML ก่อนไฟล์นี้
- *   <script src="https://accounts.google.com/gsi/client" async defer></script>
- *   <script src="https://apis.google.com/js/api.js"></script>
+ * gdrive-sync.js (เวอร์ชันสำหรับตรวจสอบระบบ)
  */
 
-// ตั้งค่าพื้นฐาน แก้ไข CLIENT_ID เป็นค่าที่ได้จาก Google Cloud Console
 const GDRIVE_CLIENT_ID = "514607683553-v15ro4a8l2e3aojj573ta5q1tiidsh7n.apps.googleusercontent.com";
 const GDRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const GDRIVE_FILE_NAME = "app-data-ถนัดตวง.json";
 const GDRIVE_MIME_TYPE = "application/json";
-
-// ต้องตรงกับค่าที่กรอกไว้ใน Authorized redirect URIs บน Google Cloud Console เป๊ะทุกตัวอักษร
 const GDRIVE_REDIRECT_URI = window.location.origin + window.location.pathname;
-
 
 let gdriveTokenClient = null;
 let gdriveAccessToken = null;
 let gdriveGapiReady = false;
 
-/**
- * เตรียม gapi client สำหรับเรียก Drive API
- * เรียกฟังก์ชันนี้หนึ่งครั้งหลังหน้าเว็บโหลดเสร็จ
- */
 function initGoogleDriveClient() {
-  gapi.load("client", async () => {
-    await gapi.client.init({
-      discoveryDocs: ["https://www.googleapis.com/discovery/v1/apis/drive/v3/rest"],
+  console.log("[DEBUG 1] เริ่มฟังก์ชัน initGoogleDriveClient");
+  return new Promise((resolve) => {
+    gapi.load("client", async () => {
+      console.log("[DEBUG 1.1] gapi.load('client') ทำงานเสร็จสิ้น");
+      await gapi.client.init({
+        discoveryDocs: ["https://www.googleapis.com/discovery/v1/apis/drive/v3/rest"],
+      });
+      gdriveGapiReady = true;
+      console.log("[DEBUG 1.2] gapi.client.init ตั้งค่าเสร็จสิ้น");
+      resolve();
     });
-    gdriveGapiReady = true;
-  });
 
-  gdriveTokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: GDRIVE_CLIENT_ID,
-    scope: GDRIVE_SCOPE,
-    callback: "", // กำหนดทีหลังตอนเรียกขอสิทธิ์แต่ละครั้ง
+    gdriveTokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: GDRIVE_CLIENT_ID,
+      scope: GDRIVE_SCOPE,
+      callback: "", 
+    });
+    console.log("[DEBUG 1.3] initTokenClient สร้างสำเร็จ");
   });
 }
 
-
-/**
- * ตรวจสอบและดึง Token ที่อาจจะแนบมากับ URL หลังจากที่ Google ทำการ Redirect กลับมา
- */
 function checkAndParseTokenFromUrl() {
   const hash = window.location.hash;
+  console.log("[DEBUG 2] ตรวจสอบ Token จาก URL hash:", hash ? "มีข้อมูล hash" : "ไม่มีข้อมูล hash");
   if (hash) {
     const params = new URLSearchParams(hash.substring(1));
     const accessToken = params.get("access_token");
     if (accessToken) {
       gdriveAccessToken = accessToken;
       gapi.client.setToken({ access_token: gdriveAccessToken });
-      // ล้าง hash บน URL เพื่อความสะอาดและปลอดภัย
+      console.log("[DEBUG 2.1] พบ Access Token บน URL และตั้งค่าให้ gapi สำเร็จ");
       window.history.replaceState({}, document.title, window.location.pathname);
       return true;
     }
@@ -59,73 +51,99 @@ function checkAndParseTokenFromUrl() {
   return false;
 }
 
-/**
- * ตรวจสอบว่าลงชื่อเข้า Google Account หรือยัง
- * @param {String} mode save หรือ load file
- * @returns 
- */
 function requestGoogleDriveAccess(mode) {
+  console.log(`[DEBUG 3] เข้าสู่ requestGoogleDriveAccess (mode: ${mode})`);
   return new Promise((resolve, reject) => {
-    // 1. ตรวจสอบก่อนว่ามี Token ในหน่วยความจำอยู่แล้วหรือไม่
     if (gdriveAccessToken) {
+      console.log("[DEBUG 3.1] พบ gdriveAccessToken ในหน่วยความจำเดิมอยู่แล้ว");
       resolve(gdriveAccessToken);
       return;
     }
 
-    // 2. ตรวจสอบว่าพึ่งกลับมาจากหน้า Redirect ของ Google หรือไม่
     if (checkAndParseTokenFromUrl()) {
+      console.log("[DEBUG 3.2] ผ่านการตรวจสอบ Token จาก URL");
       resolve(gdriveAccessToken);
       return;
     }
 
-    // ถ้ากลับมาจาก redirect แล้วผ่านมาถึงจุดนี้ แสดงว่าการลงชื่อล้มเหลว
-    if(localStorage.getItem(APP_STORAGE_KEY + "-google-" + mode)) {
-      localStorage.removeItem(APP_STORAGE_KEY + "-google-" + mode);
-      reject();
+    const storageKey = APP_STORAGE_KEY + "-google-" + mode;
+    if(localStorage.getItem(storageKey)) {
+      console.log(`[DEBUG 3.3] พบว่ามีคีย์ ${storageKey} ใน localStorage อยู่ก่อนแล้ว (ยกเลิกการทำงานเพื่อป้องกัน Loop)`);
+      localStorage.removeItem(storageKey);
+      reject(new Error("ป้องกันการ Redirect ซ้ำซ้อน"));
       return;
     }
 
-    // 3. หากยังไม่มี Token ให้ทำการสร้าง URL สำหรับ Redirect ไปยังหน้าล็อกอินของ Google
-    localStorage.setItem(APP_STORAGE_KEY + "-google-" + mode, Date.now());
+    console.log("[DEBUG 3.4] ไม่พบ Token ระบบกำลังเริ่มเปลี่ยนเส้นทาง (Redirect) ไปที่ Google Authen");
+    localStorage.setItem(storageKey, Date.now());
     const authUrl =
       `https://accounts.google.com/o/oauth2/v2/auth?` +
       `client_id=${encodeURIComponent(GDRIVE_CLIENT_ID)}` +
       `&redirect_uri=${GDRIVE_REDIRECT_URI}` +
-      `&response_type=token` + // หรือใช้ code หากเปลี่ยนเป็น Authorization Code Flow ร่วมกับ Backend
+      `&response_type=token` +
       `&scope=${encodeURIComponent(GDRIVE_SCOPE)}` +
       `&prompt=consent`;
 
-    // เปลี่ยนหน้าไปยัง Google
     window.location.href = authUrl;
   });
 }
 
-
-/**
- * ค้นหาไฟล์ข้อมูลของแอปบน Drive จากชื่อไฟล์
- * คืนค่า fileId หากพบ หรือ null หากยังไม่มีไฟล์
- */
 async function findAppFileOnDrive() {
+  console.log("[DEBUG 4] เริ่มค้นหาไฟล์บน Drive ด้วยชื่อ:", GDRIVE_FILE_NAME);
   const response = await gapi.client.drive.files.list({
     q: `name='${GDRIVE_FILE_NAME}' and trashed=false`,
     fields: "files(id, name, modifiedTime)",
     spaces: "drive",
   });
-
   const files = response.result.files;
+  console.log("[DEBUG 4.1] ผลการค้นหาไฟล์พบบรรทัดข้อมูลจำนวน:", files ? files.length : 0);
   if (files && files.length > 0) {
     return files[0].id;
   }
   return null;
 }
 
-/**
- * บันทึกข้อมูล appData ปัจจุบันลง Google Drive
- * หากมีไฟล์อยู่แล้วจะอัปเดตทับ หากยังไม่มีจะสร้างไฟล์ใหม่
- */
+async function loadFromGoogleDrive() {
+  console.log("[DEBUG 5] >>> เริ่มทำงานฟังก์ชัน loadFromGoogleDrive <<<");
+  loadingScreen(true);
+
+  try {
+    await requestGoogleDriveAccess('load');
+    console.log("[DEBUG 5.1] ผ่านขั้นตอนขอสิทธิ์การเข้าถึงข้อมูลสำเร็จ");
+
+    const fileId = await findAppFileOnDrive();
+    if (!fileId) {
+      console.log("[DEBUG 5.2] ไม่พบไฟล์บน Google Drive");
+      alert(`⚠️ ไม่พบไฟล์ข้อมูลของแอปถนัดตวง ${GDRIVE_FILE_NAME} บน Google Drive`);
+      return;
+    }
+
+    console.log("[DEBUG 5.3] พบไฟล์บน Drive ID:", fileId, "กำลังส่งคำขอเรียกดูเนื้อหา");
+    const response = await gapi.client.drive.files.get({
+      fileId: fileId,
+      alt: "media",
+    });
+
+    loadingScreen(false);
+
+    const parsed = JSON.parse(response.body);
+    console.log("[DEBUG 5.4] อ่านและแปลงไฟล์ JSON สำเร็จ ส่งต่อไปที่ processImportedData");
+    const mode = 'replace'; 
+    processImportedData(parsed, mode);
+  } catch (error) {
+    loadingScreen(false);
+    console.error("[DEBUG 5.ERROR] เกิดข้อผิดพลาดในกระบวนการโหลดข้อมูล:", error);
+    alert("❌ อ่านข้อมูลจาก Google Drive ไม่สำเร็จ");
+  }
+}
+
 async function saveToGoogleDrive() {
+  console.log("[DEBUG 6] >>> เริ่มทำงานฟังก์ชัน saveToGoogleDrive <<<");
+  loadingScreen(true);
+
   try {
     await requestGoogleDriveAccess('save');
+    console.log("[DEBUG 6.1] ผ่านขั้นตอนขอสิทธิ์การเข้าถึงข้อมูลสำเร็จ");
 
     const fileId = await findAppFileOnDrive();
     const fileContent = JSON.stringify(appData);
@@ -154,78 +172,70 @@ async function saveToGoogleDrive() {
     });
 
     alert("✅ บันทึกข้อมูลลง Google Drive เรียบร้อยแล้ว");
+    loadingScreen(false);
     switchView('view-home');
   } catch (error) {
-    console.error(error);
+    loadingScreen(false);
+    console.error("[DEBUG 6.ERROR] เกิดข้อผิดพลาดในกระบวนการบันทึกข้อมูล:", error);
     alert("❌ บันทึกข้อมูลลง Google Drive ไม่สำเร็จ");
   }
 }
 
 /**
- * อ่านข้อมูลจาก Google Drive แล้วนำเข้าสู่แอปด้วย processImportedData
- * ใช้ mode จาก element #import-from-file เช่นเดียวกับ importFromFile
+ * สำหรับการแสดง loading screen เมื่อ google drive api กำลังทำงาน
+ * @param {boolean} isDisplay กำหนดว่าให้แสดงหรือไม่แสดง loading screen 
  */
-async function loadFromGoogleDrive() {
-  try {
-    await requestGoogleDriveAccess('load');
+function loadingScreen(isDisplay) {
+  const div = document.getElementById('loading-screen');
+  if(!div) return;
 
-    const fileId = await findAppFileOnDrive();
-    if (!fileId) {
-      alert("⚠️ ยังไม่พบไฟล์ข้อมูลบน Google Drive");
-      return;
-    }
-
-    const response = await gapi.client.drive.files.get({
-      fileId: fileId,
-      alt: "media",
-    });
-
-    const parsed = JSON.parse(response.body);
-    const mode = 'replace'; // ใช้วิธีแทนที่ทั้งหมด ส่วน merge ยังคิดไม่ออก 
-    processImportedData(parsed, mode);
-
-    alert("✅ อ่านข้อมูลจาก Google Drive เรียบร้อยแล้ว");
-  } catch (error) {
-    console.error(error);
-    alert("❌ อ่านข้อมูลจาก Google Drive ไม่สำเร็จ");
-  }
+  div.style.display= isDisplay?"block":"none";
 }
 
-// เรียกใช้งานเมื่อหน้าเว็บโหลดเสร็จ
-window.addEventListener("load", () => {
-  initGoogleDriveClient();
+
+// ส่วนควบคุมหลักเมื่อโหลดหน้าเว็บ
+window.addEventListener("load", async () => {
+  console.log("[DEBUG 7] เหตุการณ์ window 'load' ทำงาน");
+  await initGoogleDriveClient();
 
   const saveBtn = document.getElementById("save-to-gdrive");
-  if (saveBtn) saveBtn.addEventListener("click", saveToGoogleDrive);
+  if (saveBtn) {
+    saveBtn.addEventListener("click", saveToGoogleDrive);
+    console.log("[DEBUG 7.1] ผูกปุ่มบันทึกข้อมูลสำเร็จ");
+  }
 
   const loadBtn = document.getElementById("load-from-gdrive");
-  if (loadBtn) loadBtn.addEventListener("click", loadFromGoogleDrive);
+  if (loadBtn) {
+    loadBtn.addEventListener("click", loadFromGoogleDrive);
+    console.log("[DEBUG 7.2] ผูกปุ่มโหลดข้อมูลสำเร็จ");
+  }
 
-
-  // ตรวจสอบว่าถูก redirect มาจาก google authen หรือไม่ ถ้าเกิน 15 นาทีจะยกเลิกการทำงาน
+  const hasToken = checkAndParseTokenFromUrl();
   const gdriveLoad = localStorage.getItem(APP_STORAGE_KEY + "-google-load");
   const gdriveSave = localStorage.getItem(APP_STORAGE_KEY + "-google-save");
 
-  if(gdriveLoad) {
-    if((Date.now() - gdriveLoad) > 15 * 60 * 1000) {
-      // timeout ลบ key ทิ้ง
-      localStorage.removeItem(APP_STORAGE_KEY + "-google-load");
+  console.log(`[DEBUG 7.3] ตรวจสอบค่าก่อนประมวลผลอัตโนมัติ: hasToken=${hasToken}, gdriveLoad=${gdriveLoad}, gdriveSave=${gdriveSave}`);
+
+  if (gdriveLoad) {
+    console.log("[DEBUG 7.4] พบคีย์กระบวนการโหลดข้อมูลค้างอยู่ กำลังเคลียร์คีย์");
+    localStorage.removeItem(APP_STORAGE_KEY + "-google-load");
+    const diffTime = Date.now() - parseInt(gdriveLoad);
+    console.log(`[DEBUG 7.5] ตรวจสอบเวลาที่ห่างกัน: ${diffTime} ms (ไม่ควรเกิน 15 นาที)`);
+    if (diffTime <= 15 * 60 * 1000 && hasToken) {
+      console.log("[DEBUG 7.6] เงื่อนไขถูกต้องครบถ้วน กำลังสั่งเรียกใช้งาน loadFromGoogleDrive() โดยอัตโนมัติ");
+      await loadFromGoogleDrive();
       return;
-    }
-    else {
-      loadFromGoogleDrive();
     }
   }
 
-  if(gdriveSave) {
-    if((Date.now() - gdriveSave) > 15 * 60 * 1000) {
-      // timeout ลบ key ทิ้ง
-      localStorage.removeItem(APP_STORAGE_KEY + "-google-save");
+  if (gdriveSave) {
+    console.log("[DEBUG 7.7] พบคีย์กระบวนการบันทึกข้อมูลค้างอยู่ กำลังเคลียร์คีย์");
+    localStorage.removeItem(APP_STORAGE_KEY + "-google-save");
+    const diffTime = Date.now() - parseInt(gdriveSave);
+    if (diffTime <= 15 * 60 * 1000 && hasToken) {
+      console.log("[DEBUG 7.8] เงื่อนไขถูกต้องครบถ้วน กำลังสั่งเรียกใช้งาน saveToGoogleDrive() โดยอัตโนมัติ");
+      await saveToGoogleDrive();
       return;
     }
-    else {
-      saveToGoogleDrive();
-    }
   }
-
 });

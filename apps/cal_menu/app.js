@@ -4,7 +4,7 @@
 /// 2. วันที่ออกแอป แก้ 2 จุด version.json app.js
 /// 3. ขนาดไฟล์ที่ update แก้ 1 จุด ใน version.json
 /// 4. เพิ่มไฟล์ cache_X.X.X.json ให้ตรงกับเลข version
-const CURRENT_APP_VERSION = "1.4.3";
+const CURRENT_APP_VERSION = "1.4.4";
 const CURRENT_APP_DATE = "2026/07/03";
 const APP_STORAGE_KEY = "Thanat-Tuang-data";
 const VERSION_CHECK_STORAGE_KEY = "Thanat-Tuang-schedule";
@@ -414,9 +414,9 @@ function addIngredientRow(containerId, data = null) {
     datalist.appendChild(option); // เพิ่ม option เข้าไปใน datalist
   });
 
-  const ingName = data && data.name ? data.name : "";
-  const val = data ? data.displayVal : "";
-  const unit = data ? data.displayUnit : "";
+  const ingName = (data && data.name) ? data.name : "";
+  const val = (data && data.displayVal) ? data.displayVal : "";
+  const unit = (data && data.displayUnit) ? data.displayUnit : "";
 
   div.innerHTML = `
         <button type="button" onclick="moveRow(this, 'up')">▲</button><button type="button" onclick="moveRow(this, 'down')">▼</button>

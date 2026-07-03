@@ -59,6 +59,7 @@
       </ul>
     </li>
   </ul>
+  <div id="loading-screen" style="display: none; text-align: center;"><img src="bg/loading.gif" style="max-width: 25%; padding-top: 10em;" /><div>โปรดรอสักครู่ กำลังเชื่อมต่อ Google Drive</div></div>
   <nav class="main-nav">
     <button onclick="switchView('view-home')">🏠</button>
     <button onclick="switchView('view-ingredients')">🍖</button>
@@ -195,7 +196,7 @@
     </div>        
     <div class="form-group">
       <label>เมนู: </label>
-      <select id="edit-menu-select" style="flex-grow: 1" onchange="loadMenuToEdit()"></select>
+      <select id="edit-menu-select" style="flex-grow: 1; min-width: 0; max-width: 100%; text-overflow: ellipsis;" onchange="loadMenuToEdit()"></select>
       <input type="text" id="edit-menu-search-input" list="menus-list" placeholder="🔍พิมพ์ชื่อเมนู..." enterkeyhint="search" style="flex-grow: 1; display: none" />
       <button type="button" id="edit-menu-search-btn" onclick="toggleMenuSearch('edit')">🔍</button>
       <button type="button" onclick="addNewMenu()">+ เมนูใหม่</button>
@@ -281,7 +282,7 @@
     <h2>คำนวณอัตราส่วนอาหาร</h2>
     <div class="form-group">
       <label for="calc-menu-select">เมนู: </label>
-      <select id="calc-menu-select" style="flex-grow: 1" onchange="loadMenuToCalculate()"></select>
+      <select id="calc-menu-select" style="flex-grow: 1; min-width: 0; max-width: 100%; text-overflow: ellipsis;" onchange="loadMenuToCalculate()"></select>
       <input type="text" id="calc-menu-search-input" list="menus-list" placeholder="🔍พิมพ์ชื่อเมนู..." enterkeyhint="search" style="flex-grow: 1; display: none" />
       <button type="button" id="calc-menu-search-btn" onclick="toggleMenuSearch('calc')">🔍</button>
     </div>
