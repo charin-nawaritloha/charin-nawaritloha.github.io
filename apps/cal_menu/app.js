@@ -4,8 +4,8 @@
 /// 2. วันที่ออกแอป แก้ 2 จุด version.json app.js
 /// 3. ขนาดไฟล์ที่ update แก้ 1 จุด ใน version.json
 /// 4. เพิ่มไฟล์ cache_X.X.X.json ให้ตรงกับเลข version
-const CURRENT_APP_VERSION = "1.4.4";
-const CURRENT_APP_DATE = "2026/07/03";
+const CURRENT_APP_VERSION = "1.4.5";
+const CURRENT_APP_DATE = "2026/07/06";
 const APP_STORAGE_KEY = "Thanat-Tuang-data";
 const VERSION_CHECK_STORAGE_KEY = "Thanat-Tuang-schedule";
 const CHECK_INTERVAL_MS = 28 * 24 * 60 * 60 * 1000; // ตรวจสอบ version.json ทุก 4 สัปดาห์ 
@@ -33,6 +33,11 @@ const VOL_TO_ML = {
  */ 
 let menuInstruction = "";
 
+
+/**
+ * สำหรับเก็บอัตราส่วนที่ได้คำนวณเอา เพื่อใช้อ้างอิง
+ */
+let ratio = 1.0;
 
 // ดึง version.json จาก network ตรง ไม่ผ่าน cache
 async function fetchRemoteAppVersion() {
@@ -890,7 +895,7 @@ function recalculateRatio(targetIndex) {
   }
 
   // คำนวณอัตราส่วนใหม่ จากค่าเดิมที่ระบุไว้ในเมนู
-  const ratio = currentInputInBaseCalcUnit / targetIngBase.calcVal;
+  ratio = currentInputInBaseCalcUnit / targetIngBase.calcVal;
   document.getElementById("ingr-ratio").value = ratio.toFixed(1);
 
   for (let i = 0; i < rows.length; i++) {
@@ -937,8 +942,10 @@ function recalculateRatio(targetIndex) {
  * ฟังก์ชันหลักในการคำนวณและปรับเปลี่ยนสัดส่วนเมื่อวัตถุดิบรายการใดรายการหนึ่งเปลี่ยนไป
  */
 function setCalculateRatio(event) {
-  const ratio = parseFloat(event.target.value);
-  if (isNaN(ratio) || ratio <= 0) return;
+  const newRatio = parseFloat(event.target.value);
+  if (isNaN(newRatio) || newRatio <= 0) return;
+
+  ratio = newRatio;
 
   const rows = document.querySelectorAll("#calc-list tr");
   const menuId = document.getElementById("calc-menu-select").value;
@@ -989,17 +996,18 @@ function setCalculateRatio(event) {
 function handleUnitChange(index) {
   const rows = document.querySelectorAll("#calc-list tr");
   const row = rows[index];
-  const selectedUnit = row.querySelector(".calc-unit-select").value;
+  const selectedUnit = row.querySelector(".calc-unit-select").value; // หน่วยที่ถูกเปลี่ยนแปลงใหม่  
 
   const menuId = document.getElementById("calc-menu-select").value;
   const currentMenu = appData.menus.find((m) => m.id === menuId);
   const ingData = currentMenu.ingredients[index];
-  const ingMeta = appData.ingredients.find((i) => i.name === ingData.name);
+  const ingMeta = appData.ingredients.find((i) => i.name === ingData.name); // ข้อมูลการแปลงหน่วยจาก Volumn -> Gram ของวัตถุดิบ
 
   let currentBaseVal = ingData.calcVal;
-  let displayVal = 0;
+  let displayVal = 0; // ผลของการเปลี่ยนหน่วย
 
-  if (ingData.calcType === "weight" && VOL_TO_ML[selectedUnit]) {
+  if (ingData.calcType === "weight" && VOL_TO_ML[selectedUnit]) { 
+    // ถ้าหน่วยที่เลือกเป็นน้ำหนัก และตัววัตถุดิบเก็บข้อมูลเป็นน้ำหนักเหมือนกัน
     const baseMl = ingMeta.vol * VOL_TO_ML[ingMeta.unit];
     currentBaseVal = (currentBaseVal / ingMeta.weight) * baseMl;
     displayVal = currentBaseVal / VOL_TO_ML[selectedUnit];
@@ -1007,6 +1015,7 @@ function handleUnitChange(index) {
     ingData.calcType === "volume" &&
     (selectedUnit === "กิโลกรัม" || selectedUnit === "กรัม")
   ) {
+    // ถ้าหน่วยที่เลือกเป็นน้ำหนัก แต่ตัววัตถุดิบเก็บข้อมูลเป็นปริมาตร 
     const baseMl = ingMeta.vol * VOL_TO_ML[ingMeta.unit];
     currentBaseVal = (currentBaseVal / baseMl) * ingMeta.weight;
     displayVal =
@@ -1018,9 +1027,7 @@ function handleUnitChange(index) {
       displayVal = currentBaseVal / VOL_TO_ML[selectedUnit];
   }
 
-  row.querySelector(".calc-val-input").value = formatNumber(displayVal);
-  recalculateRatio(index);
-  maybeUpdateSaltSugar();
+  row.querySelector(".calc-val-input").value = formatNumber(displayVal * ratio);
 }
 
 /**
