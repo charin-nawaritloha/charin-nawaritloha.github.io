@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="th">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171717">
+  <title>Photo Date Stamper</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">  
+  <style>
+    @font-face {
+      font-family: 'DSEG7 Classic';
+      font-style: normal;
+      font-display: swap;
+      font-weight: 400;
+      src: url(DSEG7.woff2) format('woff2')
+    }
+
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f5f7;
+      --panel: #fff;
+      --fg: #20242a;
+      --muted: #68717d;
+      --line: #dce0e5;
+      --accent: #e87924;
+    }
+
+    @media(prefers-color-scheme:dark) {
+      :root {
+        --bg: #111315;
+        --panel: #1b1f22;
+        --fg: #edf0f2;
+        --muted: #a4adb7;
+        --line: #343a40
+      }
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif
+    }
+
+    main {
+      max-width: 980px;
+      margin: auto;
+      padding: 22px 16px 48px
+    }
+
+    h1 {
+      font-size: 1.45rem;
+      margin: 0 0 5px
+    }
+
+    .sub {
+      color: var(--muted);
+      margin: 0 0 20px
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      margin: 14px 0
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 18px
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 5px
+    }
+
+    input,
+    select,
+    button {
+      font: inherit
+    }
+
+    input[type=number],
+    input[type=text],
+    select {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--panel);
+      color: var(--fg)
+    }
+
+    input[type=color] {
+      width: 100%;
+      height: 42px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel)
+    }
+
+    .hint {
+      font-size: .82rem;
+      color: var(--muted);
+      margin-top: 4px
+    }
+
+    .field {
+      min-width: 0
+    }
+
+    .drop {
+      border: 2px dashed #aeb7c2;
+      border-radius: 12px;
+      padding: 26px 16px;
+      text-align: center;
+      cursor: pointer;
+      background: color-mix(in srgb, var(--panel) 88%, var(--accent) 12%)
+    }
+
+    .drop.drag {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--panel) 75%, var(--accent) 25%)
+    }
+
+    .drop strong {
+      display: block;
+      font-size: 1.05rem
+    }
+
+    .drop input {
+      display: none
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px
+    }
+
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-weight: 650
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #171717
+    }
+
+    button.secondary {
+      background: #697482;
+      color: white
+    }
+
+    button:disabled {
+      opacity: .45;
+      cursor: not-allowed
+    }
+
+    .preview-wrap {
+      background: #101214;
+      border-radius: 10px;
+      min-height: 180px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      padding: 8px
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      max-height: 65vh;
+      object-fit: contain
+    }
+
+    .status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--bg) 70%, var(--panel));
+      color: var(--muted);
+      white-space: pre-wrap
+    }
+
+    .status.error {
+      color: #d94848
+    }
+
+    .status.ok {
+      color: #218653
+    }
+
+    .meta {
+      font-size: .86rem;
+      color: var(--muted);
+      margin-top: 8px;
+      overflow-wrap: anywhere
+    }
+
+    .section-title {
+      font-weight: 750;
+      margin: 0 0 12px
+    }
+
+    @media(max-width:620px) {
+      .grid {
+        grid-template-columns: 1fr
+      }
+
+      main {
+        padding: 16px 12px 36px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>Photo Date Stamper</h1>
+    <p class="sub">ย่อภาพ ประทับวันที่จาก EXIF และส่งออกเป็น JPEG โดยประมวลผลภายในเบราว์เซอร์</p>
+
+    <section class="panel">
+      <p class="section-title">1. ตั้งค่าภาพ</p>
+      <div class="grid">
+        <div class="field">
+          <label for="maxWidth">ขนาดด้านกว้าง/สูงสุด (pixel)</label>
+          <input id="maxWidth" type="number" min="1" max="20000" step="1" value="2048">
+          <div class="hint">ด้านที่ยาวที่สุดจะไม่เกินค่านี้ และจะไม่ขยายภาพเล็ก</div>
+        </div>
+        <div class="field">
+          <label for="fontPercent">ความสูงตัวเลข (% ของด้านสูงภาพ)</label>
+          <input id="fontPercent" type="number" min="0.2" max="20" step="0.1" value="4">
+        </div>
+        <div class="field">
+          <label for="alignment">ตำแหน่งวันที่</label>
+          <select id="alignment">
+            <option value="left">ชิดซ้าย</option>
+            <option value="center">กึ่งกลาง</option>
+            <option value="right" selected>ชิดขวา</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="marginPercent">ระยะขอบ (% ของด้านสั้นภาพ)</label>
+          <input id="marginPercent" type="number" min="0" max="20" step="0.1" value="1.5">
+          <div class="hint">เลือกใช้เปอร์เซ็นต์เพื่อให้ระยะขอบสัมพันธ์กับขนาดภาพ</div>
+        </div>
+        <div class="field">
+          <label for="fontColor">สีตัวอักษร</label>
+          <input id="fontColor" type="color" value="#ff8a00">
+        </div>
+        <div class="field">
+          <label for="dateFormat">รูปแบบวันที่และเวลา</label>
+          <input id="dateFormat" type="text" value="YYYY-MM-DD HH:mm:ss" spellcheck="false">
+          <div class="hint">ใช้ YYYY ปี, MM เดือน, DD วัน, HH ชั่วโมง, mm นาที, ss วินาที</div>
+        </div>
+        <div class="field">
+          <label for="quality">คุณภาพ JPEG: <span id="qualityValue">92</span>%</label>
+          <input id="quality" type="range" min="50" max="100" step="1" value="92" style="width:100%">
+          <div class="hint">ค่าสูงให้คุณภาพสูงขึ้นและไฟล์มักใหญ่ขึ้น</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <p class="section-title">2. เลือกภาพต้นฉบับ</p>
+      <label class="drop" id="dropZone" for="fileInput">
+        <strong>คลิกเพื่อเลือกภาพ หรือลากภาพมาวางที่นี่</strong>
+        <span class="hint">รองรับ JPEG ที่มี EXIF Date taken</span>
+        <input id="fileInput" type="file" accept="image/jpeg,.jpg,.jpeg">
+      </label>
+      <div id="fileInfo" class="meta">ยังไม่ได้เลือกภาพ</div>
+    </section>
+
+    <section class="panel">
+      <p class="section-title">3. ภาพตัวอย่าง</p>
+      <div class="preview-wrap"><canvas id="preview" aria-label="ภาพตัวอย่าง"></canvas></div>
+      <div id="dateInfo" class="meta"></div>
+      <div class="actions">
+        <button id="downloadBtn" class="primary" disabled>ดาวน์โหลด JPEG</button>
+        <button id="clearBtn" class="secondary" type="button">ล้างภาพ</button>
+      </div>
+      <div id="status" class="status" role="status">เลือกไฟล์ JPEG เพื่อเริ่มต้น</div>
+    </section>
+    <p class="hint">Font: DSEG7 Classic Regular โดย keshikan — SIL Open Font License 1.1 · <a href="https://www.keshikan.net/fonts-e.html" target="_blank" rel="noopener">เว็บไซต์ผู้พัฒนา</a></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.js"></script>
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      const controls = ['maxWidth', 'fontPercent', 'alignment', 'marginPercent', 'fontColor', 'dateFormat', 'quality'];
+      const defaults = {maxWidth: 2048, fontPercent: 4, alignment: 'right', marginPercent: 1.5, fontColor: '#ff8a00', dateFormat: 'YYYY-MM-DD HH:mm:ss', quality: 92};
+      const canvas = $('preview'), ctx = canvas.getContext('2d');
+      let sourceFile = null, outputBlob = null, outputName = 'stamped.jpg', currentDate = null;
+
+      function saveSettings() {
+        const data = {}; controls.forEach(id => data[id] = $(id).value);
+        try {localStorage.setItem('photoDateStamperSettings', JSON.stringify(data));} catch (e) { }
+      }
+
+      function loadSettings() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('photoDateStamperSettings') || '{}');
+          controls.forEach(id => {if (saved[id] !== undefined) $(id).value = saved[id];});
+        } catch (e) { }
+        $('qualityValue').textContent = $('quality').value;
+      }
+
+      function setStatus(message, type = '') {
+        $('status').textContent = message; $('status').className = 'status ' + type;
+      }
+
+      function formatDate(date, fmt) {
+        const pad = n => String(n).padStart(2, '0');
+        const vals = {
+          YYYY: String(date.getFullYear()),
+          MM: pad(date.getMonth() + 1), 
+          DD: pad(date.getDate()), 
+          HH: pad(date.getHours()), 
+          mm: pad(date.getMinutes()), 
+          ss: pad(date.getSeconds()),
+          YY: String(date.getFullYear()).substring(2), 
+          M: date.getMonth() + 1, 
+          D: date.getDate(), 
+        };
+        return fmt.replace(/YYYY|MM|DD|HH|mm|ss|YY|M|D/g, t => vals[t]);
+      }
+
+      function validSettings() {
+        const max = Number($('maxWidth').value), fp = Number($('fontPercent').value), mp = Number($('marginPercent').value), q = Number($('quality').value);
+        if (!Number.isFinite(max) || max < 1 || max > 20000) throw Error('ขนาดภาพต้องอยู่ระหว่าง 1 ถึง 20,000 pixel');
+        if (!Number.isFinite(fp) || fp <= 0 || fp > 20) throw Error('ความสูงตัวเลขต้องมากกว่า 0 และไม่เกิน 20%');
+        if (!Number.isFinite(mp) || mp < 0 || mp > 20) throw Error('Margin ต้องอยู่ระหว่าง 0 ถึง 20%');
+        if (!Number.isFinite(q) || q < 50 || q > 100) throw Error('คุณภาพ JPEG ไม่ถูกต้อง');
+        if (!$('dateFormat').value) throw Error('กรุณาระบุรูปแบบวันที่');
+        return {max, fp, mp, q};
+      }
+
+      async function processFile(file) {
+        sourceFile = file; outputBlob = null; $('downloadBtn').disabled = true;
+        if (!file || !/^image\/jpeg$/.test(file.type) && !/\.(jpe?g)$/i.test(file.name)) {
+          setStatus('รองรับเฉพาะไฟล์ JPEG ในรุ่นต้นแบบนี้', 'error'); return;
+        }
+        try {
+          if (!window.exifr || !window.piexif) throw Error('โหลดไลบรารีไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วโหลดหน้าใหม่');
+          const settings = validSettings();
+          setStatus('กำลังอ่าน EXIF และประมวลผลภาพ...');
+          const exif = await exifr.parse(file, {tiff: true, exif: true, gps: true, iptc: true, xmp: true});
+          if (!exif || (!exif.DateTimeOriginal && !exif.CreateDate && !exif.DateTime)) {
+            throw Error('ไม่พบ EXIF Date taken (DateTimeOriginal / CreateDate / DateTime) จึงไม่สามารถสร้างภาพได้');
+          }
+          let dateValue = exif.DateTimeOriginal || exif.CreateDate || exif.DateTime;
+          if (!(dateValue instanceof Date)) dateValue = new Date(dateValue);
+          if (Number.isNaN(dateValue.getTime())) throw Error('พบข้อมูลวันที่ใน EXIF แต่ไม่สามารถอ่านเป็นวันที่ได้');
+          currentDate = dateValue;
+          // createImageBitmap applies EXIF orientation; the EXIF Orientation tag is reset to 1 on export.
+          const bitmap = await createImageBitmap(file, {imageOrientation: 'from-image'});
+          const scale = Math.min(1, settings.max / Math.max(bitmap.width, bitmap.height));
+          const w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale));
+          canvas.width = w; canvas.height = h;
+          ctx.clearRect(0, 0, w, h); ctx.drawImage(bitmap, 0, 0, w, h); bitmap.close?.();
+
+          const stamp = formatDate(dateValue, $('dateFormat').value);
+          const fontPx = Math.max(1, h * settings.fp / 100);
+          const margin = Math.min(w, h) * settings.mp / 100;
+          await document.fonts.load(`${fontPx}px "DSEG7 Classic"`);
+          ctx.save();
+          ctx.font = `${fontPx}px "DSEG7 Classic", monospace`;
+          ctx.textBaseline = 'bottom';
+          ctx.textAlign = $('alignment').value;
+          const textColor = $('fontColor').value;
+          const x = $('alignment').value === 'left' ? margin : $('alignment').value === 'center' ? w / 2 : w - margin;
+          const maxTextWidth = Math.max(1, w - 2 * margin);
+
+          // Film-like halation: two restrained colored glow passes, followed by
+          // a mostly crisp foreground pass so the timestamp remains readable.
+          ctx.fillStyle = textColor;
+          ctx.shadowColor = textColor;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 0;
+          // ctx.globalAlpha = 0.24;
+          ctx.globalAlpha = 0.4;
+          // ctx.shadowBlur = Math.max(2, fontPx * 0.34);
+          ctx.shadowBlur = fontPx * 0.34;
+          ctx.fillText(stamp, x, h - margin, maxTextWidth);
+
+          // ctx.globalAlpha = 0.34;
+          ctx.globalAlpha = 0.6;
+          // ctx.shadowBlur = Math.max(1, fontPx * 0.15);
+          ctx.shadowBlur = fontPx * 0.15;
+          ctx.fillText(stamp, x, h - margin, maxTextWidth);
+
+          // Main lettering: retain a little softness, but keep the digits defined.
+          ctx.globalAlpha = 0.8;
+          // ctx.shadowColor = 'rgba(0,0,0,.22)';
+          ctx.shadowColor = 'rgba(0,0,0,0.25)';
+          // ctx.shadowBlur = Math.max(1, fontPx * 0.035);
+          ctx.shadowBlur = fontPx * 0.1;
+          ctx.fillText(stamp, x, h - margin, maxTextWidth);
+
+          ctx.restore();
+
+          const jpegBlob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(Error('ไม่สามารถสร้าง JPEG ได้')), 'image/jpeg', settings.q / 100));
+          // Copy EXIF IFDs from original JPEG into the newly encoded JPEG.
+          // piexifjs is EXIF-focused; XMP/IPTC and some proprietary MakerNotes are not guaranteed.
+          const [originalDataUrl, newDataUrl] = await Promise.all([fileToDataURL(file), blobToDataURL(jpegBlob)]);
+          const originalExif = piexif.load(originalDataUrl);
+          if (originalExif['0th']) originalExif['0th'][piexif.ImageIFD.Orientation] = 1;
+          const exifBytes = piexif.dump(originalExif);
+          const finalDataUrl = piexif.insert(exifBytes, newDataUrl);
+          outputBlob = dataURLToBlob(finalDataUrl);
+          outputName = (file.name.replace(/\.[^.]+$/, '') || 'photo') + '_stamped.jpg';
+          $('fileInfo').textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB · ต้นฉบับ ${bitmap.width || ''}`;
+          $('dateInfo').textContent = `วันที่จาก EXIF: ${stamp} · ผลลัพธ์ ${w} × ${h} px`;
+          $('downloadBtn').disabled = false;
+          setStatus('สร้างภาพตัวอย่างเรียบร้อย พร้อมดาวน์โหลด', 'ok');
+        } catch (err) {
+          outputBlob = null; $('downloadBtn').disabled = true; $('dateInfo').textContent = '';
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          setStatus(err.message || String(err), 'error');
+        }
+      }
+
+
+      function fileToDataURL(file) {return new Promise((res, rej) => {const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(Error('อ่านไฟล์ต้นฉบับไม่สำเร็จ')); r.readAsDataURL(file);});}
+      
+      function blobToDataURL(blob) {return new Promise((res, rej) => {const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(Error('อ่านภาพที่สร้างไม่สำเร็จ')); r.readAsDataURL(blob);});}
+      
+      function dataURLToBlob(url) {const [head, data] = url.split(','); const mime = (head.match(/:(.*?);/) || [])[1] || 'image/jpeg'; const bin = atob(data); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++)arr[i] = bin.charCodeAt(i); return new Blob([arr], {type: mime});}
+      
+      controls.forEach(id => $(id).addEventListener('input', () => {saveSettings(); $('qualityValue').textContent = $('quality').value; if (sourceFile) processFile(sourceFile);}));
+      
+      $('fileInput').addEventListener('change', e => {if (e.target.files[0]) processFile(e.target.files[0]);});
+      
+      $('downloadBtn').addEventListener('click', () => {
+        if (!outputBlob) return;
+        const url = URL.createObjectURL(outputBlob), a = document.createElement('a'); a.href = url; a.download = outputName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+      });
+      
+      $('clearBtn').addEventListener('click', () => {sourceFile = null; outputBlob = null; currentDate = null; $('fileInput').value = ''; $('fileInfo').textContent = 'ยังไม่ได้เลือกภาพ'; $('dateInfo').textContent = ''; $('downloadBtn').disabled = true; ctx.clearRect(0, 0, canvas.width, canvas.height); setStatus('เลือกไฟล์ JPEG เพื่อเริ่มต้น');});
+      
+      const dz = $('dropZone');
+
+      ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {e.preventDefault(); dz.classList.add('drag');}));
+
+      ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => {e.preventDefault(); dz.classList.remove('drag');}));
+
+      dz.addEventListener('drop', e => {const f = e.dataTransfer.files[0]; if (f) processFile(f);});
+      
+      loadSettings();
+    })();
+  </script>
+</body>
+
+</html>
