@@ -357,8 +357,8 @@
 
       async function processFile(file) {
         sourceFile = file; outputBlob = null; $('downloadBtn').disabled = true;
-        if (!file || !/^image\/jpeg$/.test(file.type) && !/\.(jpe?g)$/i.test(file.name)) {
-          setStatus('รองรับเฉพาะไฟล์ JPEG ในรุ่นต้นแบบนี้', 'error'); return;
+        if (!file || !/^image\//.test(file.type)) {
+          setStatus('รองรับเฉพาะไฟล์ภาพเท่านั้น', 'error'); return;
         }
         try {
           if (!window.exifr || !window.piexif) throw Error('โหลดไลบรารีไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วโหลดหน้าใหม่');
