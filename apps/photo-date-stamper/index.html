@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171717">
   <title>Photo Date Stamper</title>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net">  
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <style>
     @font-face {
       font-family: 'DSEG7 Classic';
@@ -308,19 +308,19 @@
     (() => {
       const $ = id => document.getElementById(id);
       const controls = ['maxWidth', 'fontPercent', 'alignment', 'marginPercent', 'fontColor', 'dateFormat', 'quality'];
-      const defaults = {maxWidth: 2048, fontPercent: 4, alignment: 'right', marginPercent: 1.5, fontColor: '#ff8a00', dateFormat: 'YYYY-MM-DD HH:mm:ss', quality: 92};
+      const defaults = { maxWidth: 2048, fontPercent: 4, alignment: 'right', marginPercent: 1.5, fontColor: '#ff8a00', dateFormat: 'YYYY-MM-DD HH:mm:ss', quality: 92 };
       const canvas = $('preview'), ctx = canvas.getContext('2d');
       let sourceFile = null, outputBlob = null, outputName = 'stamped.jpg', currentDate = null;
 
       function saveSettings() {
         const data = {}; controls.forEach(id => data[id] = $(id).value);
-        try {localStorage.setItem('photoDateStamperSettings', JSON.stringify(data));} catch (e) { }
+        try { localStorage.setItem('photoDateStamperSettings', JSON.stringify(data)); } catch (e) { }
       }
 
       function loadSettings() {
         try {
           const saved = JSON.parse(localStorage.getItem('photoDateStamperSettings') || '{}');
-          controls.forEach(id => {if (saved[id] !== undefined) $(id).value = saved[id];});
+          controls.forEach(id => { if (saved[id] !== undefined) $(id).value = saved[id]; });
         } catch (e) { }
         $('qualityValue').textContent = $('quality').value;
       }
@@ -333,14 +333,14 @@
         const pad = n => String(n).padStart(2, '0');
         const vals = {
           YYYY: String(date.getFullYear()),
-          MM: pad(date.getMonth() + 1), 
-          DD: pad(date.getDate()), 
-          HH: pad(date.getHours()), 
-          mm: pad(date.getMinutes()), 
+          MM: pad(date.getMonth() + 1),
+          DD: pad(date.getDate()),
+          HH: pad(date.getHours()),
+          mm: pad(date.getMinutes()),
           ss: pad(date.getSeconds()),
-          YY: String(date.getFullYear()).substring(2), 
-          M: date.getMonth() + 1, 
-          D: date.getDate(), 
+          YY: String(date.getFullYear()).substring(2),
+          M: date.getMonth() + 1,
+          D: date.getDate(),
         };
         return fmt.replace(/YYYY|MM|DD|HH|mm|ss|YY|M|D/g, t => vals[t]);
       }
@@ -352,17 +352,17 @@
         if (!Number.isFinite(mp) || mp < 0 || mp > 20) throw Error('Margin ต้องอยู่ระหว่าง 0 ถึง 20%');
         if (!Number.isFinite(q) || q < 50 || q > 100) throw Error('คุณภาพ JPEG ไม่ถูกต้อง');
         if (!$('dateFormat').value) throw Error('กรุณาระบุรูปแบบวันที่');
-        return {max, fp, mp, q};
+        return { max, fp, mp, q };
       }
 
       async function processFile(file) {
         sourceFile = file; outputBlob = null; $('downloadBtn').disabled = true;
-                
+
         try {
           if (!window.exifr || !window.piexif) throw Error('โหลดไลบรารีไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วโหลดหน้าใหม่');
           const settings = validSettings();
           setStatus('กำลังอ่าน EXIF และประมวลผลภาพ...');
-          const exif = await exifr.parse(file, {tiff: true, exif: true, gps: true, iptc: true, xmp: true});
+          const exif = await exifr.parse(file, { tiff: true, exif: true, gps: true, iptc: true, xmp: true });
           if (!exif || (!exif.DateTimeOriginal && !exif.CreateDate && !exif.DateTime)) {
             throw Error('ไม่พบ EXIF Date taken (DateTimeOriginal / CreateDate / DateTime) จึงไม่สามารถสร้างภาพได้');
           }
@@ -371,7 +371,7 @@
           if (Number.isNaN(dateValue.getTime())) throw Error('พบข้อมูลวันที่ใน EXIF แต่ไม่สามารถอ่านเป็นวันที่ได้');
           currentDate = dateValue;
           // createImageBitmap applies EXIF orientation; the EXIF Orientation tag is reset to 1 on export.
-          const bitmap = await createImageBitmap(file, {imageOrientation: 'from-image'});
+          const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
           const scale = Math.min(1, settings.max / Math.max(bitmap.width, bitmap.height));
           const w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale));
           canvas.width = w; canvas.height = h;
@@ -421,7 +421,15 @@
           // Copy EXIF IFDs from original JPEG into the newly encoded JPEG.
           // piexifjs is EXIF-focused; XMP/IPTC and some proprietary MakerNotes are not guaranteed.
           const [originalDataUrl, newDataUrl] = await Promise.all([fileToDataURL(file), blobToDataURL(jpegBlob)]);
-          const originalExif = piexif.load(originalDataUrl);
+          console.log("File type:", file.type);
+          console.log("Data URL:", originalDataUrl.slice(0, 50));
+          const jpegDataUrl = originalDataUrl.replace(
+            /^data:[^;]+;/,
+            "data:image/jpeg;"
+          );
+          const originalExif = piexif.load(jpegDataUrl);
+          console.log(originalExif["GPS"]);
+          //const originalExif = piexif.load(originalDataUrl);
           if (originalExif['0th']) originalExif['0th'][piexif.ImageIFD.Orientation] = 1;
           const exifBytes = piexif.dump(originalExif);
           const finalDataUrl = piexif.insert(exifBytes, newDataUrl);
@@ -434,36 +442,36 @@
         } catch (err) {
           outputBlob = null; $('downloadBtn').disabled = true; $('dateInfo').textContent = '';
           ctx.clearRect(0, 0, canvas.width, canvas.height);
-          setStatus(err.message || String(err), 'error');
+          setStatus(err.stack || err.message || String(err), 'error');
         }
       }
 
 
-      function fileToDataURL(file) {return new Promise((res, rej) => {const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(Error('อ่านไฟล์ต้นฉบับไม่สำเร็จ')); r.readAsDataURL(file);});}
-      
-      function blobToDataURL(blob) {return new Promise((res, rej) => {const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(Error('อ่านภาพที่สร้างไม่สำเร็จ')); r.readAsDataURL(blob);});}
-      
-      function dataURLToBlob(url) {const [head, data] = url.split(','); const mime = (head.match(/:(.*?);/) || [])[1] || 'image/jpeg'; const bin = atob(data); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++)arr[i] = bin.charCodeAt(i); return new Blob([arr], {type: mime});}
-      
-      controls.forEach(id => $(id).addEventListener('input', () => {saveSettings(); $('qualityValue').textContent = $('quality').value; if (sourceFile) processFile(sourceFile);}));
-      
-      $('fileInput').addEventListener('change', e => {if (e.target.files[0]) processFile(e.target.files[0]);});
-      
+      function fileToDataURL(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(Error('อ่านไฟล์ต้นฉบับไม่สำเร็จ')); r.readAsDataURL(file); }); }
+
+      function blobToDataURL(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(Error('อ่านภาพที่สร้างไม่สำเร็จ')); r.readAsDataURL(blob); }); }
+
+      function dataURLToBlob(url) { const [head, data] = url.split(','); const mime = (head.match(/:(.*?);/) || [])[1] || 'image/jpeg'; const bin = atob(data); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++)arr[i] = bin.charCodeAt(i); return new Blob([arr], { type: mime }); }
+
+      controls.forEach(id => $(id).addEventListener('input', () => { saveSettings(); $('qualityValue').textContent = $('quality').value; if (sourceFile) processFile(sourceFile); }));
+
+      $('fileInput').addEventListener('change', e => { if (e.target.files[0]) processFile(e.target.files[0]); });
+
       $('downloadBtn').addEventListener('click', () => {
         if (!outputBlob) return;
         const url = URL.createObjectURL(outputBlob), a = document.createElement('a'); a.href = url; a.download = outputName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
       });
-      
-      $('clearBtn').addEventListener('click', () => {sourceFile = null; outputBlob = null; currentDate = null; $('fileInput').value = ''; $('fileInfo').textContent = 'ยังไม่ได้เลือกภาพ'; $('dateInfo').textContent = ''; $('downloadBtn').disabled = true; ctx.clearRect(0, 0, canvas.width, canvas.height); setStatus('เลือกไฟล์ JPEG เพื่อเริ่มต้น');});
-      
+
+      $('clearBtn').addEventListener('click', () => { sourceFile = null; outputBlob = null; currentDate = null; $('fileInput').value = ''; $('fileInfo').textContent = 'ยังไม่ได้เลือกภาพ'; $('dateInfo').textContent = ''; $('downloadBtn').disabled = true; ctx.clearRect(0, 0, canvas.width, canvas.height); setStatus('เลือกไฟล์ JPEG เพื่อเริ่มต้น'); });
+
       const dz = $('dropZone');
 
-      ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {e.preventDefault(); dz.classList.add('drag');}));
+      ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
 
-      ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => {e.preventDefault(); dz.classList.remove('drag');}));
+      ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
 
-      dz.addEventListener('drop', e => {const f = e.dataTransfer.files[0]; if (f) processFile(f);});
-      
+      dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) processFile(f); });
+
       loadSettings();
     })();
   </script>
