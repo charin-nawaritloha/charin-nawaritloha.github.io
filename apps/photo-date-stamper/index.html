@@ -433,7 +433,10 @@
           //const originalExif = piexif.load(originalDataUrl);
           if (originalExif['0th']) originalExif['0th'][piexif.ImageIFD.Orientation] = 1;
           const exifBytes = piexif.dump(originalExif);
+          console.log("EXIF GPS before insert:", originalExif["GPS"]);
           const finalDataUrl = piexif.insert(exifBytes, newDataUrl);
+          const finalExif = piexif.load(finalDataUrl);    
+          console.log("Final GPS:", finalExif["GPS"]);
           outputBlob = dataURLToBlob(finalDataUrl);
           outputName = (file.name.replace(/\.[^.]+$/, '') || 'photo') + '_stamped.jpg';
           $('fileInfo').textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB · ต้นฉบับ ${bitmap.width || ''}`;
@@ -476,6 +479,11 @@
       loadSettings();
     })();
   </script>
+  <script src="https://unpkg.com/vconsole@latest/dist/vconsole.min.js"></script>  
+  <script>
+  // VConsole will be exported to `window.VConsole` by default.
+  var vConsole = new window.VConsole();
+</script>
 </body>
 
 </html>
