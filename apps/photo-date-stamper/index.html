@@ -429,6 +429,7 @@
           );
           const originalExif = piexif.load(jpegDataUrl);
           console.log(originalExif["GPS"]);
+          alert(JSON.stringify(originalExif["GPS"]));
           //const originalExif = piexif.load(originalDataUrl);
           if (originalExif['0th']) originalExif['0th'][piexif.ImageIFD.Orientation] = 1;
           const exifBytes = piexif.dump(originalExif);
