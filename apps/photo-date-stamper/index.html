@@ -378,7 +378,7 @@
           ctx.clearRect(0, 0, w, h); ctx.drawImage(bitmap, 0, 0, w, h); bitmap.close?.();
 
           const stamp = formatDate(dateValue, $('dateFormat').value);
-          const fontPx = Math.max(1, h * settings.fp / 100);
+          const fontPx = Math.max(1, Math.min(w, h) * settings.fp / 100); // เอาด้านสั้นใช้สำหรับคำนวณขนาดตัวอักษร
           const margin = Math.min(w, h) * settings.mp / 100;
           await document.fonts.load(`${fontPx}px "DSEG7 Classic"`);
           ctx.save();
@@ -421,14 +421,13 @@
           // Copy EXIF IFDs from original JPEG into the newly encoded JPEG.
           // piexifjs is EXIF-focused; XMP/IPTC and some proprietary MakerNotes are not guaranteed.
           const [originalDataUrl, newDataUrl] = await Promise.all([fileToDataURL(file), blobToDataURL(jpegBlob)]);
-          console.log("File type:", file.type);
-          console.log("Data URL:", originalDataUrl.slice(0, 50));
+
           const jpegDataUrl = originalDataUrl.replace(
             /^data:[^;]+;/,
             "data:image/jpeg;"
           );
           const originalExif = piexif.load(jpegDataUrl);
-          console.log(originalExif["GPS"]);
+          
           alert(JSON.stringify(originalExif["GPS"]));
           //const originalExif = piexif.load(originalDataUrl);
           // ขนาดภาพ JPEG หลังผ่าน Canvas
@@ -440,16 +439,11 @@
           // ปรับขนาดภาพใน IFD 0
           originalExif["0th"][piexif.ImageIFD.ImageWidth] = width;
           originalExif["0th"][piexif.ImageIFD.ImageLength] = height;
-
-          // ปรับขนาดภาพใน EXIF IFD
-          originalExif["Exif"][piexif.ExifIFD.PixelXDimension] = width;
-          originalExif["Exif"][piexif.ExifIFD.PixelYDimension] = height;
-          
           const exifBytes = piexif.dump(originalExif);
-          console.log("EXIF GPS before insert:", originalExif["GPS"]);
+          
           const finalDataUrl = piexif.insert(exifBytes, newDataUrl);
           const finalExif = piexif.load(finalDataUrl);    
-          console.log("Final GPS:", finalExif["GPS"]);
+          
           outputBlob = dataURLToBlob(finalDataUrl);
           outputName = (file.name.replace(/\.[^.]+$/, '') || 'photo') + '_stamped.jpg';
           $('fileInfo').textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB · ต้นฉบับ ${bitmap.width || ''}`;
@@ -492,11 +486,11 @@
       loadSettings();
     })();
   </script>
-  <script src="https://unpkg.com/vconsole@latest/dist/vconsole.min.js"></script>  
+  <!-- <script src="https://unpkg.com/vconsole@latest/dist/vconsole.min.js"></script>  
   <script>
   // VConsole will be exported to `window.VConsole` by default.
   var vConsole = new window.VConsole();
-</script>
+</script> -->
 </body>
 
 </html>
