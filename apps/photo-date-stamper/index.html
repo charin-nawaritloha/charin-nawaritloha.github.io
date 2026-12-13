@@ -431,7 +431,20 @@
           console.log(originalExif["GPS"]);
           alert(JSON.stringify(originalExif["GPS"]));
           //const originalExif = piexif.load(originalDataUrl);
+          // ขนาดภาพ JPEG หลังผ่าน Canvas
+          const width = canvas.width;
+          const height = canvas.height;
+
           if (originalExif['0th']) originalExif['0th'][piexif.ImageIFD.Orientation] = 1;
+
+          // ปรับขนาดภาพใน IFD 0
+          originalExif["0th"][piexif.ImageIFD.ImageWidth] = width;
+          originalExif["0th"][piexif.ImageIFD.ImageLength] = height;
+
+          // ปรับขนาดภาพใน EXIF IFD
+          originalExif["Exif"][piexif.ExifIFD.PixelXDimension] = width;
+          originalExif["Exif"][piexif.ExifIFD.PixelYDimension] = height;
+          
           const exifBytes = piexif.dump(originalExif);
           console.log("EXIF GPS before insert:", originalExif["GPS"]);
           const finalDataUrl = piexif.insert(exifBytes, newDataUrl);
